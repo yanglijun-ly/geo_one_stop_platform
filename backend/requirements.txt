@@ -1,0 +1,44 @@
+# Web 框架
+fastapi
+uvicorn[standard]
+python-multipart
+
+# 配置与校验
+pydantic
+pydantic-settings
+python-dotenv
+
+# 数据库（SQLite 异步；后续换 PostgreSQL 只需改 DATABASE_URL + 装 asyncpg）
+SQLAlchemy
+aiosqlite
+greenlet
+
+# LLM：统一走 OpenAI 兼容协议
+openai
+httpx
+
+# GEO 观测：浏览器自动化
+playwright
+
+# 配置文件解析（GEO 通道选择器、发布平台接口定义）
+PyYAML
+
+# 发文：Markdown 转各平台富文本 HTML
+markdown-it-py
+
+# 文章导入：Word (.docx) → Markdown；导出：Markdown → Word
+mammoth
+python-docx
+
+# 敏感字段加密
+cryptography
+
+# 账号鉴权
+PyJWT
+bcrypt
+
+# 日志
+loguru
+
+# Windows 下 zoneinfo 需要 IANA 时区数据
+tzdata

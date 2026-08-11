@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.local
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data: SQLite / 浏览器登录态 / 日志 / 导出文件
+backend/data/
+!backend/data/.gitkeep
+logs/
+*.log
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
+
+# Local probe artifacts
+backend/_tongyi_user.json
+

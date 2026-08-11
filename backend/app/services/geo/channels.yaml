@@ -1,0 +1,187 @@
+# ============================================================
+# GEO 观测通道配置
+#
+# 各家 AI 的网页版会不定期改版，届时抓取会失效。改这个文件即可修复，
+# 不需要动代码；也可以在前端「配置中心 → GEO 通道」里按通道覆盖这些值。
+#
+# 选择器怎么找：浏览器打开对应站点 → F12 → 选中元素 → 复制 selector。
+# 支持标准 CSS 选择器，也支持 Playwright 的 text= / role= 伪选择器。
+#
+# 字段说明：
+#   entry_url         聊天页入口
+#   requires_login    是否需要先登录（首次用有头模式扫码，登录态会持久化）
+#   logged_in_marker  出现该元素说明已登录（须在无「登录」入口时才成立）
+#   login_marker      出现该元素说明未登录（登录/注册按钮）；游客态有输入框时靠它纠偏
+#   input             提问输入框
+#   send_button       发送按钮；留空则用回车发送
+#   web_search_toggle 联网检索开关按钮；留空表示该平台默认联网
+#   answer_blocks     所有回答气泡，取最后一个作为本次回答
+#   generating_marker 生成中标志（通常是"停止生成"按钮），消失即认为生成结束
+#   citation_links    回答中的引用来源链接
+#   new_chat          开新对话的按钮，避免上下文串味
+#   ready_timeout_ms  页面加载后等待输入框出现的超时
+# ============================================================
+
+deepseek:
+  name: DeepSeek
+  entry_url: https://chat.deepseek.com/
+  requires_login: true
+  # 2026-07 改版：#chat-input 已移除，改为带中文 placeholder 的 textarea
+  logged_in_marker: "textarea[placeholder*='DeepSeek'], textarea[placeholder*='发送消息']"
+  login_marker: ".ds-sign-in-form__main, .ds-auth-form-wrapper"
+  input: "textarea[placeholder*='DeepSeek'], textarea[placeholder*='发送消息']"
+  send_button: "div[role='button'][aria-disabled='false']:has(svg)"
+  web_search_toggle: "text=联网搜索"
+  answer_blocks: "div.ds-markdown"
+  generating_marker: "div[class*='stop']"
+  # 参考资料多在侧栏；排除 deepseek 自身链接
+  citation_links: "a[href^='http']:not([href*='deepseek.com'])"
+  citation_panel_toggle: "button:has-text('参考资料'), button:has-text('来源')"
+  new_chat: "text=开启新对话"
+  ready_timeout_ms: 30000
+
+doubao:
+  name: 豆包
+  entry_url: https://www.doubao.com/chat/
+  requires_login: true
+  # 游客态也会露出输入框；必须以「登录」入口消失为准。勿混用 text= 与 css 复合选择器。
+  logged_in_marker: "textarea.semi-input-textarea[placeholder*='发消息'], textarea[placeholder*='发消息']"
+  login_marker: "button:has-text('登录'), [class*='login-btn']"
+  input: "textarea.semi-input-textarea[placeholder*='发消息'], textarea[placeholder*='发消息']"
+  send_button: ""
+  # 豆包默认「快速」即可联网回答；不要点「深入研究」（会进慢流程/弹层）
+  web_search_toggle: ""
+  answer_blocks: "[class*='message-list'] div[class*='container-'] div.md-box-root, [class*='message-list'] div.md-box-root"
+  generating_marker: "button[data-testid='chat_input_stop_button']"
+  citation_links: "a[data-testid='message_reference_link'], [data-testid*='reference'] a[href^='http'], [class*='search-item'] a[href^='http'], [class*='reference'] a[href^='http'], [class*='source-card'] a[href^='http'], a[href^='http']:not([href*='doubao.com'])"
+  citation_panel_toggle:
+    - "text=/\\d+\\s*篇/"
+    - "button:has-text('参考')"
+    - "button:has-text('来源')"
+    - "[data-testid*='reference']"
+    - "[class*='reference'] [role='button']"
+    - "text=/\\d+\\s*个?(参考|来源|网页|资料)/"
+  message_container: "*[@data-testid='message-block-container' or contains(@class,'message-block-container')]"
+  # 点侧栏「新对话」，避免点到顶栏标题里的同名文案
+  new_chat: "[class*='sidebar_nav_item']:has-text('新对话')"
+  ready_timeout_ms: 30000
+  # 输入后稍等再发送，降低触发人机验证的概率
+  send_delay_ms: 2000
+  # 无头观测时若出现图片/滑块验证，自动弹有头浏览器等待人工完成
+  human_verify_enabled: true
+  human_verify_wait_seconds: 300
+  captcha_selectors:
+    - "iframe[src*='captcha']"
+    - "iframe[src*='verify']"
+    - "iframe[src*='secsdk']"
+    - "[class*='captcha']"
+    - "[class*='Captcha']"
+    - "[class*='verify']"
+    - "[id*='captcha']"
+    - "text=人机验证"
+    - "text=请完成验证"
+    - "text=拖动滑块"
+    - "text=点击验证"
+    - "text=图片验证"
+  # 打开页面时常有全屏 Radix 广告/引导弹层，挡住输入框
+  dismiss_selectors:
+    - "[role='dialog'][data-state='open'] [data-slot='dialog-close']"
+    - "[role='dialog'][data-state='open'] button[aria-label*='关闭']"
+    - "[role='dialog'][data-state='open'] button:has-text('知道了')"
+    - "[role='dialog'][data-state='open'] button:has-text('跳过')"
+    - ".semi-modal-wrap:visible .semi-modal-close"
+    - ".semi-modal-wrap:visible button:has-text('知道了')"
+
+kimi:
+  name: Kimi
+  entry_url: https://www.kimi.com/
+  requires_login: true
+  # 2026-08 改版：去掉 msh-* testid，改为 chat-input-editor
+  logged_in_marker: "div.chat-input-editor, div[role='textbox'].chat-input-editor"
+  login_marker: "text=立即登录, a[href*='login']"
+  input: "div.chat-input-editor"
+  send_button: "div.send-button-container:not(.disabled)"
+  web_search_toggle: "text=联网搜索"
+  answer_blocks: "div.markdown, [class*='message'] div.markdown"
+  generating_marker: "[class*='stop'], div.send-button-container [class*='stop']"
+  citation_links: "a.pua-ref-cite-tag, a[class*='cite-tag'], a.reference-link, a[class*='reference-link'], [class*='search-link'] a[href^='http'], [class*='footnote'] a[href^='http'], [class*='reference'] a[href^='http']"
+  citation_panel_toggle:
+    - "button:has-text('引用')"
+    - "button:has-text('来源')"
+    - "[class*='reference'] button"
+    - "[class*='pua-ref']"
+    - "text=/\\d+\\s*个?(参考|来源|网页|资料|网站)/"
+  citation_api_markers:
+    - "kimi.com/api/"
+    - "moonshot.cn/api/"
+  message_container: "*[contains(@class,'assistant') or contains(@class,'message') or contains(@class,'segment-assistant')]"
+  new_chat: "a.new-chat-btn, button:has-text('新建会话'), text=新建会话"
+  new_chat_optional: true
+  ready_timeout_ms: 30000
+
+yuanbao:
+  name: 腾讯元宝
+  entry_url: https://yuanbao.tencent.com/chat/
+  requires_login: true
+  logged_in_marker: "div.ql-editor, a#yuanbao-send-btn"
+  # 游客态也有输入框；以专用登录按钮 / 未登录文案为准，避免 text=登录 误伤
+  login_marker: "button.agent-dialogue__tool__login, text=未登录"
+  input: "div.ql-editor"
+  send_button: "a#yuanbao-send-btn"
+  web_search_toggle: "text=联网"
+  answer_blocks: "div.hyc-content-md"
+  generating_marker: "div.style__stop-btn___fVdVe, [class*='stop-btn']"
+  citation_links: "a.hyc-common-markdown-style-link[href^='http'], [class*='hyc-ref'] a[href^='http'], [class*='ref-list'] a[href^='http'], [class*='reference'] a[href^='http'], .hyc-component-deepsearch-cot a[href^='http']"
+  citation_panel_toggle:
+    - "text=/找到了\\s*\\d+\\s*篇/"
+    - ".hyc-common-markdown__ref-list__trigger"
+    - ".hyc-component-deepsearch-cot__think__content__item__docs__number"
+    - "button:has-text('引用')"
+    - "button:has-text('来源')"
+    - "[class*='ref-list'] button"
+    - "text=/\\d+\\s*篇/"
+    - "text=/\\d+\\s*个?(参考|来源|网页|资料)/"
+  citation_api_markers:
+    - "yuanbao.tencent.com/api/"
+  dismiss_selectors:
+    - ".auto-search-guide-popup__button"
+    - ".t-dialog__close"
+    - "button:has-text('我知道了')"
+  message_container: "*[contains(@class,'hyc') and contains(@class,'message')]"
+  new_chat: "text=新建对话"
+  new_chat_optional: true
+  ready_timeout_ms: 30000
+
+tongyi:
+  name: 通义千问
+  entry_url: https://www.qianwen.com/chat
+  requires_login: true
+  # 2026-08 迁移至 qianwen.com；游客态也有输入框，以右上角「登录」按钮为准
+  logged_in_marker: "div[role='textbox'], [data-placeholder*='千问']"
+  login_marker: "button:has-text('登录')"
+  input: "div[role='textbox']"
+  send_button: ""
+  web_search_toggle: ""
+  answer_blocks: "div[class*='tongyi-markdown'], div[class*='markdown']"
+  generating_marker: "div[class*='stopBtn'], button[class*='stop']"
+  citation_links: "a[class*='referenceLink'][href^='http'], a[class*='reference-item'] a[href^='http'], [class*='reference'] a[href^='http'], [class*='source'] a[href^='http'], [class*='reference-wrap'] a[href^='http']"
+  citation_panel_toggle:
+    - "[class*='reference-wrap']"
+    - "[class*='link-title']"
+    - "text=/\\d+\\s*篇/"
+    - "button:has-text('参考')"
+    - "button:has-text('来源')"
+    - "text=/\\d+\\s*个?(参考|来源|网页|资料)/"
+  citation_api_markers:
+    - "qianwen.com/api/"
+    - "chat-side.qianwen.com"
+  message_container: "*[contains(@class,'message') or contains(@class,'answer')]"
+  new_chat: "text=新建对话"
+  ready_timeout_ms: 30000
+  related_hosts:
+    - www.qianwen.com
+    - qianwen.com
+    - www.tongyi.com
+    - tongyi.com
+    - tongyi.aliyun.com
+  login_probe_js: "window._USER_?.userId || window._USER_?.aliyunUid"

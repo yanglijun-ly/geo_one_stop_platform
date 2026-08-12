@@ -103,14 +103,14 @@ python -m playwright install chromium
 
 cd backend
 copy ..\.env.example .env           # 务必修改 SECRET_KEY
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 > Windows 上建议**不要**加 `--reload`（与 Playwright 事件循环不兼容时易出问题）。
 
 API 文档：http://127.0.0.1:8000/docs
 
-### 前端
+### 前端（仅本机开发调试）
 
 ```bash
 cd frontend
@@ -119,6 +119,40 @@ npm run dev
 ```
 
 打开 http://127.0.0.1:5173 （Vite 已将 `/api`、`/uploads` 代理到 8000）。
+
+---
+
+## 公司公用机 + 局域网多人使用（推荐）
+
+把服务装在一台**常开的公司电脑**上，同事用浏览器访问该机局域网地址即可。每人注册自己的账号，数据按用户隔离。
+
+### 一次性准备（在公用机上）
+
+1. 安装 Python 3.12+、Node.js 20+
+2. 拉取/解压源码后：
+   ```bash
+   python -m venv .venv
+   .\.venv\Scripts\pip install -r backend\requirements.txt
+   .\.venv\Scripts\python -m playwright install chromium
+   copy .env.example backend\.env
+   ```
+3. 编辑 `backend\.env`：改掉 `SECRET_KEY`；确认 `APP_HOST=0.0.0.0`、`CORS_ALLOW_LAN=true`、`SERVE_FRONTEND=true`
+4. **Windows 防火墙**放行入站 TCP `8000`
+5. 双击运行根目录 **`start-lan.bat`**（会构建前端并以单端口启动）
+
+### 同事怎么访问
+
+1. 在公用机上看启动日志里的「局域网访问」地址，或在该机执行 `ipconfig` 查看 IPv4
+2. 浏览器打开：`http://192.168.x.x:8000/`（换成实际 IP）
+3. 各自**注册/登录**后使用；模型 Key、发文账号按人配置
+
+### 关于「登录」弹窗
+
+配置中心点「登录」时，有头浏览器开在**公用机屏幕**上，需要有人在那台电脑前完成扫码/验证码。完成后登录态留在公用机，同事远程发文/观测可继续用（无头）。
+
+### 开发态双端口（可选）
+
+若暂不 build 前端：后端 `0.0.0.0:8000` + `npm run dev`（已默认 `--host 0.0.0.0`），同事访问 `http://IP:5173`。生产公用机仍建议用 `start-lan.bat` 单端口方案。
 
 ---
 

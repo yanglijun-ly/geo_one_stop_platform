@@ -192,23 +192,50 @@ async def persistent_page(
         directory = profile_dir(key)
         logger.info(f"[{key}] 启动浏览器 headless={headless} profile={directory}")
         async with async_playwright() as pw:
-            context = await pw.chromium.launch_persistent_context(
-                user_data_dir=str(directory),
-                headless=headless,
-                slow_mo=slow_mo_ms or 0,
-                viewport={"width": 1440, "height": 900},
-                user_agent=user_agent or DEFAULT_UA,
-                locale="zh-CN",
-                timezone_id="Asia/Shanghai",
-                args=[
-                    "--disable-blink-features=AutomationControlled",
-                    "--no-sandbox",
-                    "--disable-dev-shm-usage",
-                ],
-            )
+            # 无头：固定视口保证自动化稳定。
+            # 有头登录：禁用固定视口并最大化窗口——公司机常见 125%/150% DPI，
+            # 固定 1440x900 时窗口会被裁切，表现为「只露出半页、点不到登录」。
+            chrome_args = [
+                "--disable-blink-features=AutomationControlled",
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+            ]
+            launch_kwargs: dict[str, Any] = {
+                "user_data_dir": str(directory),
+                "headless": headless,
+                "slow_mo": slow_mo_ms or 0,
+                "user_agent": user_agent or DEFAULT_UA,
+                "locale": "zh-CN",
+                "timezone_id": "Asia/Shanghai",
+            }
+            if headless:
+                launch_kwargs["viewport"] = {"width": 1440, "height": 900}
+                launch_kwargs["args"] = chrome_args
+            else:
+                launch_kwargs["no_viewport"] = True
+                launch_kwargs["args"] = [
+                    *chrome_args,
+                    "--start-maximized",
+                    "--force-device-scale-factor=1",
+                ]
+            context = await pw.chromium.launch_persistent_context(**launch_kwargs)
             await context.add_init_script(STEALTH_SCRIPT)
             await restore_context_state(context, key)
             page = context.pages[0] if context.pages else await context.new_page()
+            if not headless:
+                try:
+                    # 再兜一层：部分 Windows 下 --start-maximized 不生效
+                    cdp = await context.new_cdp_session(page)
+                    win = await cdp.send("Browser.getWindowForTarget")
+                    await cdp.send(
+                        "Browser.setWindowBounds",
+                        {
+                            "windowId": win["windowId"],
+                            "bounds": {"windowState": "maximized"},
+                        },
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug(f"[{key}] 最大化窗口失败（可忽略）: {exc}")
             try:
                 yield context, page
             finally:

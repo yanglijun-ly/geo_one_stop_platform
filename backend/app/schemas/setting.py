@@ -30,8 +30,9 @@ class LLMConfig(BaseModel):
 class LLMProfileBase(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     provider: str = "custom"
-    base_url: str = Field(min_length=1)
-    model: str = Field(min_length=1)
+    # 允许空串：注册时会预置「待填写」的默认配置；列表/回显不能因此 500
+    base_url: str = ""
+    model: str = ""
     timeout: int = Field(default=180, ge=10, le=1800)
     max_retries: int = Field(default=2, ge=0, le=5)
     temperature: float = Field(default=0.7, ge=0, le=2)
@@ -45,6 +46,9 @@ class LLMProfileBase(BaseModel):
 class LLMProfileCreate(LLMProfileBase):
     api_key: str = ""
     is_default: bool = False
+    # 新建时仍要求填齐，避免存一套完全不可用的配置
+    base_url: str = Field(min_length=1)
+    model: str = Field(min_length=1)
 
 
 class LLMProfileUpdate(BaseModel):

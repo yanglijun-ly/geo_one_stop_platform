@@ -24,14 +24,24 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "GEO One-Stop Platform"
-    app_host: str = "127.0.0.1"
+    # 公司公用机 / 局域网访问请用 0.0.0.0；仅本机调试可改回 127.0.0.1
+    app_host: str = "0.0.0.0"
     app_port: int = 8000
     app_debug: bool = True
     api_prefix: str = "/api/v1"
 
     cors_origins: list[str] = Field(
-        default=["http://localhost:5173", "http://127.0.0.1:5173"]
+        default=[
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+        ]
     )
+    # 允许局域网 Origin（10/172.16-31/192.168 + localhost），方便同事用 IP 访问
+    cors_allow_lan: bool = True
+    # 若已执行 frontend npm run build，由后端同端口托管静态页面（推荐局域网单入口）
+    serve_frontend: bool = True
 
     database_url: str = "sqlite+aiosqlite:///./data/geo.db"
 

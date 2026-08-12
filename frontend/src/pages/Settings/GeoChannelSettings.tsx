@@ -63,17 +63,18 @@ export default function GeoChannelSettings() {
 
   useEffect(() => {
     if (settings?.geo_runtime) {
+      const rt = settings.geo_runtime;
       runtimeForm.setFieldsValue({
-        enable_web_search: true,
-        screenshot_on_error: true,
-        concurrency: 2,
-        answer_timeout: 180,
-        idle_settle_ms: 2500,
-        slow_mo_ms: 0,
-        llm_profile_id: null,
-        ...settings.geo_runtime,
+        ...rt,
+        enable_web_search: rt.enable_web_search ?? true,
+        screenshot_on_error: rt.screenshot_on_error ?? true,
+        concurrency: rt.concurrency ?? 2,
+        answer_timeout: rt.answer_timeout ?? 180,
+        idle_settle_ms: rt.idle_settle_ms ?? 2500,
+        slow_mo_ms: rt.slow_mo_ms ?? 0,
+        llm_profile_id: rt.llm_profile_id ?? null,
         // 缺省按无头；已保存的 false 仍保留
-        headless: settings.geo_runtime.headless ?? true,
+        headless: rt.headless ?? true,
       });
     }
   }, [settings, runtimeForm]);

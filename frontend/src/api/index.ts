@@ -12,8 +12,6 @@ import type {
   GeoBoardOverview,
   GeoChannelInfo,
   GeoRuntimeConfig,
-  PublishedArticleLink,
-  PublishedLinkRefreshResult,
   GeoTask,
   GeoTaskBatchResult,
   GeoTaskDetail,

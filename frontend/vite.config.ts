@@ -8,6 +8,7 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, 'src') },
   },
   server: {
+    host: '0.0.0.0',
     port: 5173,
     proxy: {
       // 走代理，前端代码里统一用相对路径请求，免去跨域和环境变量切换
@@ -20,5 +21,9 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
   },
 });
